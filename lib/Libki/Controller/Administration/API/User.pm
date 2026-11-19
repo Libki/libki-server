@@ -436,7 +436,11 @@ sub change_password : Local : Args(0) {
         my $i_am_superadmin    = $c->user->has_role(qw{superadmin});
         my $i_am_admin         = $c->user->has_role(qw{admin});
 
-        if ( $i_am_admin || $i_am_superadmin ) {
+        # Users created by an identity provider log in there, a local password would bypass it
+        if ( ( $user->creation_source // q{} ) eq 'OIDC' ) {
+            $msg = q{OIDC_USER_CHANGE_PASSWORD};
+        }
+        elsif ( $i_am_admin || $i_am_superadmin ) {
             if ( $i_am_superadmin || ( $i_am_admin && !$user_is_superadmin ) ) {
                 $user->set_column( 'password',   $password );
                 $user->set_column( 'updated_on', $now );

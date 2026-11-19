@@ -56,6 +56,10 @@ requires 'Moose';
 requires 'MooseX::NonMoose';
 
 requires 'Config::General';
+requires 'Crypt::JWT';
+requires 'CryptX';
+requires 'LWP::Protocol::https';
+requires 'LWP::UserAgent';
 
 requires 'Perl6::Junction';
 

@@ -16,6 +16,52 @@
             <hr>
         </div>
     </div>
+    [% IF oidc_error %]
+    <div class="row">
+        <div class="col-md-3"></div>
+        <div class="col-md-6">
+            <div class="alert alert-danger" role="alert">
+                [% SWITCH oidc_error %]
+                [% CASE 'unknown_provider' %]
+                    [% c.loc("This identity provider is not available.") %]
+                [% CASE 'provider_unavailable' %]
+                    [% c.loc("The identity provider could not be reached. Please try again later.") %]
+                [% CASE 'provider_error' %]
+                    [% c.loc("The identity provider did not log you in.") %]
+                [% CASE 'invalid_state' %]
+                    [% c.loc("Your log in took too long or was started in another browser. Please try again.") %]
+                [% CASE 'email_not_verified' %]
+                    [% c.loc("The identity provider did not send a verified email address.") %]
+                [% CASE 'domain_not_allowed' %]
+                    [% c.loc("Your email address is not allowed to log in with this identity provider.") %]
+                [% CASE 'not_registered' %]
+                    [% c.loc("There is no Libki account for your email address.") %]
+                [% CASE 'account_conflict' %]
+                    [% c.loc("The Libki account for your email address is linked to a different identity.") %]
+                [% CASE 'account_disabled' %]
+                    [% c.loc("Your Libki account is disabled.") %]
+                [% CASE 'not_authorized' %]
+                    [% c.loc("Your Libki account is not allowed to use the administration interface.") %]
+                [% CASE %]
+                    [% c.loc("Log in with the identity provider failed.") %]
+                [% END %]
+            </div>
+        </div>
+    </div>
+    [% END %]
+    [% IF identity_providers.size %]
+    <div class="row">
+        <div class="col-md-3"></div>
+        <div class="col-md-6">
+            [% FOREACH provider IN identity_providers %]
+                <a class="btn btn-outline-primary btn-block mb-2" id="identity-provider-[% provider.code | html %]" href="[% c.uri_for('/administration/login/oidc', provider.code) | html %]">
+                    <i class="fa fa-sign-in-alt"></i> [% c.loc("Log in with [_1]", provider.description) | html %]
+                </a>
+            [% END %]
+            <hr>
+        </div>
+    </div>
+    [% END %]
     <div class="row">
         <div class="col-md-3"></div>
         <div class="col-md-6">

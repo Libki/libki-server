@@ -2,6 +2,9 @@ package Libki::Controller::Administration::Login;
 use Moose;
 use namespace::autoclean;
 
+use JSON qw(to_json);
+use Libki::OIDC;
+
 BEGIN { extends 'Catalyst::Controller'; }
 
 =head1 NAME
@@ -79,9 +82,77 @@ sub index : Path : Args(0) {
     }
 
     # If either of above don't work out, send to the login page
-    $c->stash( template => 'administration/login.tt', 
-               CustomJsAdministration   => $c->setting('CustomJsAdministration'),
+    $c->stash(
+        template               => 'administration/login.tt',
+        CustomJsAdministration => $c->setting('CustomJsAdministration'),
+        identity_providers     => [ Libki::OIDC::providers($c) ],
+        oidc_error             => $c->request->params->{oidc_error},
     );
+}
+
+=head2 oidc
+
+Logs a staff member in through an OpenID Connect identity provider. The first
+request sends the browser to the provider, which sends it back to this same URL.
+
+=cut
+
+sub oidc : Local : Args(1) {
+    my ( $self, $c, $code ) = @_;
+
+    my $params = $c->request->params;
+
+    my $provider = Libki::OIDC::provider( $c, $code );
+
+    # A provider always sends back state, an error without state still must not start over
+    my $is_callback = defined $params->{state} || defined $params->{error};
+
+    my $user = eval {
+        die "unknown_provider\n" unless $provider;
+
+        unless ($is_callback) {
+            $c->response->redirect( Libki::OIDC::authorization_url( $c, $provider ) );
+            return;
+        }
+
+        my $claims = Libki::OIDC::claims_from_callback( $c, $provider, $params );
+
+        Libki::OIDC::user_for_claims( $c, $provider, $claims );
+    };
+
+    if ( my $error = $@ ) {
+        chomp $error;
+
+        unless ( $error =~ /\A[a-z_]+\z/ ) {
+            $c->log->error("OIDC log in failed: $error");
+            $error = 'failed';
+        }
+
+        $c->response->redirect( $c->uri_for( '/administration/login', { oidc_error => $error } ) );
+        return;
+    }
+
+    return unless $user;
+
+    delete $c->session->{oidc_pending};
+
+    # A new session id keeps a session set up before log in from being reused after it
+    $c->change_session_id;
+
+    $c->set_authenticated( $c->find_user( { id => $user->id } ) );
+
+    $c->model('DB::Statistic')->create(
+        {
+            action     => 'ADMIN_LOGIN',
+            created_on => $c->now,
+            instance   => $c->instance,
+            session_id => $c->sessionid,
+            username   => $user->username,
+            info       => to_json( { identity_provider => $provider->code } ),
+        }
+    );
+
+    $c->response->redirect( $c->uri_for( $c->controller('Administration')->action_for('index') ) );
 }
 
 =head1 AUTHOR

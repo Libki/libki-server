@@ -1585,6 +1585,9 @@ $(document).ready(function() {
                         if ( data.message == 'ADMIN_CANNOT_CHANGE_SUPERADMIN_PASSWORD' ) {
                             DisplayMessage( "error", "[%c.loc("Administrators cannot change a super administrator password.") %]" );
                         }
+                        else if ( data.message == 'OIDC_USER_CHANGE_PASSWORD' ) {
+                            DisplayMessage( "error", "[% c.loc("This user logs in through an identity provider and cannot have a password.") %]" );
+                        }
                     }
                     else {
                         DisplayMessage( "error", "[% c.loc("Unable to change password.") %]" );

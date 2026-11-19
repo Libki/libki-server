@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- staff can log in to the administration interface through OpenID Connect identity providers such as Google or Microsoft Entra, Libki users can be created on first log in for allowed email domains
+
 ## [5.4.2] [r26.12]
 
 ### Added
