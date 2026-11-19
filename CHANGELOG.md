@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - staff can log in to the administration interface through OpenID Connect identity providers such as Google or Microsoft Entra, Libki users can be created on first log in for allowed email domains
 - Identity providers page and /api/v2/identity_providers endpoints for superadmins to manage the identity providers of their instance and unlink users from them
+- script/administration/identity_provider.pl to manage identity providers shared by every instance
 
 ## [5.4.2] [r26.12]
 
