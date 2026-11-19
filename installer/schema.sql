@@ -1,9 +1,9 @@
 /*M!999999\- enable the sandbox mode */ 
--- MariaDB dump 10.19-11.8.6-MariaDB, for debian-linux-gnu (x86_64)
+-- MariaDB dump 10.19-11.8.6-MariaDB, for debian-linux-gnu (aarch64)
 --
 -- Host: db    Database: libki
 -- ------------------------------------------------------
--- Server version	11.8.5-MariaDB-ubu2404
+-- Server version	12.3.3-MariaDB-ubu2404
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -103,6 +103,69 @@ CREATE TABLE `closing_hours` (
   KEY `instance` (`instance`),
   CONSTRAINT `closing_hours_ibfk_1` FOREIGN KEY (`location`) REFERENCES `locations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `identity_provider_domains`
+--
+
+DROP TABLE IF EXISTS `identity_provider_domains`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `identity_provider_domains` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identity_provider_id` int(11) NOT NULL,
+  `domain` varchar(191) NOT NULL COMMENT 'email domain allowed to log in, or * for any domain',
+  `role` enum('admin','superadmin') NOT NULL DEFAULT 'admin' COMMENT 'role given to users created by this rule',
+  `auto_register` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'create a Libki user on first log in if none exists',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `identity_provider_domain` (`identity_provider_id`,`domain`),
+  CONSTRAINT `fk_identity_provider_domains_provider` FOREIGN KEY (`identity_provider_id`) REFERENCES `identity_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `identity_provider_users`
+--
+
+DROP TABLE IF EXISTS `identity_provider_users`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `identity_provider_users` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `identity_provider_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `subject` varchar(255) NOT NULL COMMENT 'the sub claim the provider sends for this user',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `identity_provider_user` (`identity_provider_id`,`user_id`),
+  KEY `identity_provider_subject` (`identity_provider_id`,`subject`),
+  KEY `fk_identity_provider_users_user` (`user_id`),
+  CONSTRAINT `fk_identity_provider_users_provider` FOREIGN KEY (`identity_provider_id`) REFERENCES `identity_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_identity_provider_users_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `identity_providers`
+--
+
+DROP TABLE IF EXISTS `identity_providers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `identity_providers` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `instance` varchar(32) DEFAULT NULL COMMENT 'NULL makes the provider available on every instance',
+  `code` varchar(32) NOT NULL COMMENT 'used in the login and redirect URLs',
+  `description` varchar(191) NOT NULL COMMENT 'shown on the log in button',
+  `issuer` varchar(191) NOT NULL COMMENT 'OpenID Connect issuer, discovery is read from issuer/.well-known/openid-configuration',
+  `client_id` varchar(191) NOT NULL,
+  `client_secret` text NOT NULL,
+  `scope` varchar(191) NOT NULL DEFAULT 'openid email profile',
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `require_verified_email` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'refuse ID tokens without email_verified, turn off for providers that never send it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `instance_code` (`instance`,`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -506,4 +569,4 @@ CREATE TABLE `users` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-05-14 12:08:50
+-- Dump completed on 2026-11-23 17:16:14
