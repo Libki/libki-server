@@ -337,7 +337,7 @@ if (length($minutes_to_shutdown)) {
     while ( my $client = $clients->next() ) {
         if ( $client->status eq 'online' && defined($client->location) ) {
             my $intervals = $client->location->hours_for_date();
-            my $last_closing_time = $intervals->[-1]->{close_time};
+            my $last_closing_time = scalar(@$intervals) ? $intervals->[-1]->{close_time} : undef;
             if ($last_closing_time) {
                 my @close_time_parts = split( ':', $last_closing_time );
                 my $dt = DateTime->now( time_zone => $ENV{LIBKI_TZ} );
