@@ -79,7 +79,9 @@ sub index : Path : Args(0) {
     }
 
     # If either of above don't work out, send to the login page
-    $c->stash( template => 'administration/login.tt' );
+    $c->stash( template => 'administration/login.tt', 
+               CustomJsAdministration   => $c->setting('CustomJsAdministration'),
+    );
 }
 
 =head1 AUTHOR

@@ -75,7 +75,9 @@ sub index : Path : Args(0) {
     }
 
     # If either of above don't work out, send to the login page
-    $c->stash( template => 'public/login.tt' );
+    $c->stash( template => 'public/login.tt',
+               CustomJsPublic   => $c->setting('CustomJsPublic'),
+    );
 }
 
 =head1 AUTHOR
