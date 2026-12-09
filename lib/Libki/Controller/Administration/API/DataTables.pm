@@ -119,7 +119,7 @@ sub users : Local Args(0) {
             'instance' => $instance,
             'location_id' => ($c->setting('TimeAllowanceByLocation'))
                 ? ( ( defined($u->session) && defined($u->session->client->location_id) ) ? $u->session->client->location_id : undef )
-                : '',
+                : undef,
         });
 
         my $userValues = {
@@ -267,7 +267,7 @@ sub clients : Local Args(0) {
         if ( defined($c->session) ) {
             $minutes_allotment = $c->session->user->allotments->find({
                 'instance' => $instance,
-                'location' => ( $client->setting('TimeAllowanceByLocation') && defined($c->location) ) ? $c->location : '',
+                'location' => ( $client->setting('TimeAllowanceByLocation') && defined($c->location) ) ? $c->location : undef,
             });
         }
 
