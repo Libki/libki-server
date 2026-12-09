@@ -248,7 +248,7 @@ sub session_item_PUT {
                     ? $client->location_id
                     : undef
                     )
-                : '',
+                : undef,
             }
         );
         if ($allotment) {
