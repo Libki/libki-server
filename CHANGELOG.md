@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.1] [r26.08.04]
+
+### Fixed
+- extending session doesn't add to allotment
+- daily minutes not showing in users table
+- cron fails when a Location is closed
+- custom JS not applied to login pages
+
+## [r26.08.03]
+
+### Changed
+- Koha SIP response update for 25.05
+
+### Fixed 
+- automatic time extension giving message even if no time was extended
+
+## [r26.08.02]
+
+### Fixed
+- client shutdown not working non-zero values
+- datatables fail silently when session is expired
+
+## [r26.08.01]
+
+### Added
+- ability to remotely drop client without shutting down
+
+### Changed
+- Truncate filenames on print reciept confirmation message
+
+### Fixed
+- manual time extension going past closing hours
+- advanced rules not getting applied to users without allotments
+- session logout button
+
 ## [5.4.0] [r26.08]
 ### Added
 - Clients API V2 endpoint for unlocking a locked session
