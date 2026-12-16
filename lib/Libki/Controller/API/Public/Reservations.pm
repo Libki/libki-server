@@ -62,7 +62,7 @@ sub create : Local : Args(0) {
         if( $session ) {
             $success = 1;
         }
-        elsif ( $config->{SIP}->{enable} ) {
+        elsif ( $config->{SIP}->{enable} && ( !$user || $user->creation_source eq 'SIP' ) ) {
             $log->debug("Calling Libki::SIP::authenticate_via_sip( $c, $user, $username, $password )");
             my $ret = Libki::SIP::authenticate_via_sip( $c, $user, $username, $password );
             $success    = $ret->{success};
@@ -70,7 +70,7 @@ sub create : Local : Args(0) {
             $details    = $ret->{details};
             $user       = $ret->{user};
         }
-        elsif ( $config->{LDAP}->{enable} ) {
+        elsif ( $config->{LDAP}->{enable} && ( !$user || $user->creation_source eq 'LDAP' ) ) {
             $log->debug("Calling Libki::LDAP::authenticate_via_ldap( $c, $user, $username, $password )");
             my $ret = Libki::LDAP::authenticate_via_ldap( $c, $user, $username, $password );
             $success    = $ret->{success};

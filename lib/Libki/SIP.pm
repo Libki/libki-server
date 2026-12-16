@@ -205,7 +205,7 @@ sub authenticate_via_sip {
         ## In this case, we don't want the now deleted user to be
         ## able to log into Libki, so let's attempt to delete that
         ## username before we try to authenticate.
-        my $user = $c->model('DB::User')->single( { instance => $instance, username => $username } );
+        my $user = $c->model('DB::User')->single( { instance => $instance, username => $username, creation_source => 'SIP' } );
         if ($user) {
             my $is_admin = $c->check_any_user_role( $user, qw/admin superadmin/ );
             $log->debug(
