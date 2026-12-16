@@ -75,9 +75,10 @@ sub get_pending_job : Path('get_pending_job') : Args(0) {
 
     my $job = $c->model('DB::PrintJob')->search(
         {
-            instance => $instance,
-            status   => 'Pending',
-            type     => 'PrintManager',
+            instance  => $instance,
+            status    => 'Pending',
+            type      => 'PrintManager',
+            queued_to => [ undef, $c->request->params->{name} ],
         },
         {
             order_by => { -asc => 'released_on' }

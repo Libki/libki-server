@@ -82,6 +82,8 @@ sub create_print_job_and_file {
             my $printer_location = $printer->{location};
             my $printfile_location = $printer_location ? $printer_location : $client_location;
 
+            my $print_manager = $printer->{print_manager};
+
             $c->model('DB')->txn_do(
                 sub {
                     $print_file = $c->model('DB::PrintFile')->create(
@@ -114,6 +116,7 @@ sub create_print_job_and_file {
                             print_file_id => $print_file->id,
                             created_on    => $now,
                             updated_on    => $now,
+                            queued_to     => $print_manager,
                         }
                     );
 
