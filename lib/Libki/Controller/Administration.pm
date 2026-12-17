@@ -84,12 +84,16 @@ sub auto : Private {
     if ( $c->user_exists ) {
         if ( $c->user->instance ne $c->instance ) {
             $c->response->body('Unauthorized!!');
+            $c->response->status(401);
+            return 0;
         }
         if ( $c->check_user_roles('admin') ) {
             return 1;
         }
         else {
             $c->response->body('Unauthorized!');
+            $c->response->status(401);
+            return 0;
         }
     }
     else {    # If a user doesn't exist, force login
