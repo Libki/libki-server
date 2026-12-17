@@ -13,7 +13,7 @@ use DateTime::Format::MySQL;
 use DateTime;
 use File::Slurp;
 
-our $VERSION = '5.4.1';
+our $VERSION = '5.4.2';
 
 # Set flags and add plugins for the application.
 #
