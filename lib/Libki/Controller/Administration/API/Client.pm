@@ -3,6 +3,7 @@ use Moose;
 use namespace::autoclean;
 
 use DateTime::Format::MySQL;
+use String::Random;
 
 use Libki::Clients;
 
@@ -232,7 +233,7 @@ sub unlock : Local : Args(1) {
 
         # create session
         if ( ! $result{'error'} && $result{'minutes'} > 0 ) {
-            my $session_id = $c->sessionid;
+            my $session_id = $c->sessionid // String::Random->new()->randregex('[0-9A-F]{16}');
             my $session = $c->model('DB::Session')->create(
                 {
                     instance   => $c->instance,

@@ -15,6 +15,7 @@ use DateTime::Format::MySQL;
 use DateTime;
 use JSON qw(to_json);
 use List::Util qw(min);
+use String::Random;
 
 =head1 NAME
 
@@ -419,7 +420,7 @@ sub index : Path : Args(0) {
                                 $reservation->delete() if $reservation;
                                 %result = $c->check_login($client,$user);
 
-                                my $session_id = $c->sessionid;
+                                my $session_id = $c->sessionid // String::Random->new()->randregex('[0-9A-F]{16}');
 
                                 # Solves issue with some browsers not parsing correctly
                                 $c->stash( units => "$result{'minutes'}" );

@@ -4,6 +4,7 @@ use Moose;
 use namespace::autoclean;
 use DateTime;
 use JSON qw(to_json);
+use String::Random;
 
 BEGIN { extends 'Catalyst::Controller::REST'; }
 
@@ -467,7 +468,7 @@ sub autologin : Chained('client') PathPart('autologin') Args(0) GET {
 
         # create session
         if ( ! $result{'error'} && $result{'minutes'} > 0 ) {
-            my $session_id = $c->sessionid;
+            my $session_id = $c->sessionid // String::Random->new()->randregex('[0-9A-F]{16}');
             my $session = $c->model('DB::Session')->create(
                 {
                     instance   => $c->instance,
