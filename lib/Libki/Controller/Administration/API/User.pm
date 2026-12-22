@@ -260,6 +260,9 @@ sub update : Local : Args(0) {
     );
 
     if ( defined $minutes ) {
+        # remove any allotments for the user
+        $c->model('DB::Allotment')->search( { instance => $instance, user_id => $user->id } )->delete;
+        # recreate the allotment with the given minutes
         $c->model('DB::Allotment')->update_or_create(
             {
                 instance    => $instance,
@@ -270,6 +273,7 @@ sub update : Local : Args(0) {
         );
     }
     else {
+        # just remove the allotments
         $c->model('DB::Allotment')->search( { instance => $instance, user_id => $user->id } )
             ->delete;
     }
