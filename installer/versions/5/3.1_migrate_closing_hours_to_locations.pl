@@ -14,7 +14,10 @@ my $client_behavior = $c->setting('ClientBehavior');
 my $res_start_time = $c->setting('ReservationOpeningHour') . ":" . $c->setting('ReservationOpeningMinute') . ":00";
 
 my @closing_hours = $c->model('DB::ClosingHour')->search(
-    { instance => $instance }
+    {
+        instance => $instance,
+        location => { '!=' => undef }
+    }
 );
 
 my @closing_hr_data = map { {
