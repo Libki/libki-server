@@ -268,6 +268,21 @@ __PACKAGE__->has_many(
   { cascade_copy => 0, cascade_delete => 0 },
 );
 
+=head2 identity_provider_users
+
+Type: has_many
+
+Related object: L<Libki::Schema::DB::Result::IdentityProviderUser>
+
+=cut
+
+__PACKAGE__->has_many(
+  "identity_provider_users",
+  "Libki::Schema::DB::Result::IdentityProviderUser",
+  { "foreign.user_id" => "self.id" },
+  { cascade_copy => 0, cascade_delete => 0 },
+);
+
 =head2 messages
 
 Type: has_many
@@ -384,8 +399,8 @@ Composing rels: L</user_roles> -> role
 __PACKAGE__->many_to_many("roles", "user_roles", "role");
 
 
-# Created by DBIx::Class::Schema::Loader v0.07053 @ 2026-02-11 10:59:52
-# DO NOT MODIFY THIS OR ANYTHING ABOVE! md5sum:tV3lA7kB36cKoCgfsJq4wg
+# Created by DBIx::Class::Schema::Loader v0.07053 @ 2026-11-19 18:15:12
+# DO NOT MODIFY THIS OR ANYTHING ABOVE! md5sum:InT+kRUStPmIft5KEVE0Lw
 
 __PACKAGE__->add_columns(
     'password' => {

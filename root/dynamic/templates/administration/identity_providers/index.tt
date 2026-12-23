@@ -1,0 +1,326 @@
+[% meta.title = c.loc('Administration / Identity providers') %]
+[% SET active_class = 'administration__identity_providers' %]
+
+<div class="container">
+  <div class="row my-3">
+    <div class="col">
+      <h2>[% c.loc("Identity providers") %]</h2>
+      <p class="text-muted">
+        [% c.loc("Staff can log in with an OpenID Connect identity provider such as Google or Microsoft Entra. Register the redirect URI shown for each provider with the provider. Only email domains listed for a provider may log in.") %]
+      </p>
+      <p class="text-muted">
+        [% c.loc("A provider shared by every instance of this server is replaced by a provider here with the same code. To turn a shared provider off, add one with its code and leave it disabled.") %]
+      </p>
+      <button class="btn btn-success btn-sm" id="new-identity-provider">+ [% c.loc("New identity provider") %]</button>
+    </div>
+  </div>
+
+  <table class="table table-sm" id="identity-providers-table">
+    <thead>
+      <tr>
+        <th>[% c.loc("Description") %]</th>
+        <th>[% c.loc("Code") %]</th>
+        <th>[% c.loc("Issuer") %]</th>
+        <th>[% c.loc("Domains") %]</th>
+        <th>[% c.loc("Redirect URI") %]</th>
+        <th>[% c.loc("Enabled") %]</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="modal" tabindex="-1" role="dialog" id="identity-provider-modal">
+  <div class="modal-dialog modal-lg" role="document">
+    <form class="modal-content" id="identity-provider-form">
+      <div class="modal-header">
+        <h5 class="modal-title">[% c.loc("Identity provider") %]</h5>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="id">
+        <div class="form-group">
+          <label for="identity-provider-description">[% c.loc("Description") %]</label>
+          <input class="form-control" id="identity-provider-description" name="description" required>
+          <small class="form-text text-muted">[% c.loc("Shown on the log in button, for example Google") %]</small>
+        </div>
+        <div class="form-group">
+          <label for="identity-provider-code">[% c.loc("Code") %]</label>
+          <input class="form-control" id="identity-provider-code" name="code" required pattern="[a-z0-9_]{1,32}">
+          <small class="form-text text-muted">[% c.loc("Lower case letters, numbers and underscores. Part of the redirect URI:") %] <code id="identity-provider-redirect-uri"></code></small>
+        </div>
+        <div class="form-group">
+          <label for="identity-provider-issuer">[% c.loc("Issuer") %]</label>
+          <input class="form-control" id="identity-provider-issuer" name="issuer" required placeholder="https://accounts.google.com">
+          <small class="form-text text-muted">[% c.loc("The issuer from the provider's discovery document, for Microsoft Entra https://login.microsoftonline.com/<tenant id>/v2.0") | html %]</small>
+        </div>
+        <div class="form-group">
+          <label for="identity-provider-client-id">[% c.loc("Client ID") %]</label>
+          <input class="form-control" id="identity-provider-client-id" name="client_id" required>
+        </div>
+        <div class="form-group">
+          <label for="identity-provider-client-secret">[% c.loc("Client secret") %]</label>
+          <input class="form-control" id="identity-provider-client-secret" name="client_secret" type="password" autocomplete="new-password">
+          <small class="form-text text-muted" id="identity-provider-client-secret-help">[% c.loc("Leave empty to keep the current secret") %]</small>
+        </div>
+        <div class="form-group">
+          <label for="identity-provider-scope">[% c.loc("Scope") %]</label>
+          <input class="form-control" id="identity-provider-scope" name="scope" placeholder="openid email profile">
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="identity-provider-enabled" name="enabled">
+          <label class="form-check-label" for="identity-provider-enabled">[% c.loc("Enabled") %]</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="identity-provider-require-verified-email" name="require_verified_email">
+          <label class="form-check-label" for="identity-provider-require-verified-email">[% c.loc("Require a verified email address") %]</label>
+          <small class="form-text text-muted">[% c.loc("Turn off for Microsoft Entra, which never says whether an email address is verified. Only do so for an issuer limited to your own tenant, whose administrators control the email addresses.") %]</small>
+        </div>
+
+        <h6>[% c.loc("Domains") %]</h6>
+        <p class="text-muted small">
+          [% c.loc("Email domains allowed to log in, * allows any domain. The role is given to users created on their first log in, after that roles are managed on the user. Without auto register, the Libki user must already exist with the email address as its username.") %]
+        </p>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>[% c.loc("Domain") %]</th>
+              <th>[% c.loc("Role") %]</th>
+              <th>[% c.loc("Auto register") %]</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="identity-provider-domains"></tbody>
+        </table>
+        <button class="btn btn-sm btn-outline-primary" type="button" id="identity-provider-add-domain">+ [% c.loc("Add domain") %]</button>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-success">[% c.loc("Save") %]</button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">[% c.loc("Cancel") %]</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" tabindex="-1" role="dialog" id="identity-provider-users-modal">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">[% c.loc("Linked users") %]</h5>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">
+          [% c.loc("Each user is linked to the identity the provider sent on their first log in. Unlink a user whose identity at the provider was replaced, their next log in links the user with their email address as username again.") %]
+        </p>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>[% c.loc("Username") %]</th>
+              <th>[% c.loc("Subject") %]</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="identity-provider-users"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">[% c.loc("Close") %]</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const identityProvidersUrl = '[% c.uri_for("/api/v2/identity_providers") %]';
+const redirectUriBase = '[% redirect_uri_base | html %]';
+let identityProviders = [];
+
+async function loadIdentityProviders() {
+  const response = await fetch(identityProvidersUrl);
+  identityProviders = await response.json();
+
+  const tbody = document.querySelector('#identity-providers-table tbody');
+  tbody.innerHTML = '';
+
+  identityProviders.forEach(provider => {
+    const row = tbody.insertRow();
+    row.insertCell().textContent = provider.description;
+    row.insertCell().textContent = provider.code;
+    row.insertCell().textContent = provider.issuer;
+    row.insertCell().textContent = provider.domains.map(d => d.domain + ' (' + d.role + (d.auto_register ? ", [% c.loc("auto register") %]" : '') + ')').join(', ');
+    const redirectCell = row.insertCell();
+    const code = document.createElement('code');
+    code.textContent = provider.redirect_uri;
+    redirectCell.appendChild(code);
+    row.insertCell().textContent = provider.enabled ? "[% c.loc("Yes") %]" : "[% c.loc("No") %]";
+
+    const actions = row.insertCell();
+    actions.className = 'text-nowrap';
+    const edit = document.createElement('button');
+    edit.className = 'btn btn-sm btn-primary mr-1';
+    edit.textContent = "[% c.loc("Edit") %]";
+    edit.onclick = () => openIdentityProvider(provider);
+    const users = document.createElement('button');
+    users.className = 'btn btn-sm btn-secondary mr-1';
+    users.textContent = "[% c.loc("Users") %]";
+    users.onclick = () => openIdentityProviderUsers(provider);
+    const remove = document.createElement('button');
+    remove.className = 'btn btn-sm btn-danger';
+    remove.textContent = "[% c.loc("Delete") %]";
+    remove.onclick = () => deleteIdentityProvider(provider);
+    actions.append(edit, users, remove);
+  });
+}
+
+async function openIdentityProviderUsers(provider) {
+  const response = await fetch(`${identityProvidersUrl}/${provider.id}/users`);
+  const users = await response.json();
+
+  const tbody = document.getElementById('identity-provider-users');
+  tbody.innerHTML = '';
+
+  users.forEach(user => {
+    const row = tbody.insertRow();
+    row.insertCell().textContent = user.username;
+    const subject = document.createElement('code');
+    subject.textContent = user.subject;
+    row.insertCell().appendChild(subject);
+
+    const unlink = document.createElement('button');
+    unlink.className = 'btn btn-sm btn-outline-danger';
+    unlink.textContent = "[% c.loc("Unlink") %]";
+    unlink.onclick = async () => {
+      const response = await fetch(`${identityProvidersUrl}/${provider.id}/users/${user.user_id}`, { method: 'DELETE' });
+      if (response.ok) {
+        row.remove();
+        DisplayMessage('success', "[% c.loc("User unlinked") %]");
+      } else {
+        DisplayMessage('error', "[% c.loc("Unable to unlink user") %]");
+      }
+    };
+    row.insertCell().appendChild(unlink);
+  });
+
+  if (!users.length) {
+    tbody.insertRow().insertCell().textContent = "[% c.loc("No users are linked to this identity provider") %]";
+  }
+
+  $('#identity-provider-users-modal').modal('show');
+}
+
+function addDomainRow(domain = { domain: '', role: 'admin', auto_register: false }) {
+  const row = document.getElementById('identity-provider-domains').insertRow();
+
+  const domainInput = document.createElement('input');
+  domainInput.className = 'form-control form-control-sm';
+  domainInput.name = 'domain';
+  domainInput.required = true;
+  domainInput.placeholder = 'example.org';
+  domainInput.value = domain.domain;
+  row.insertCell().appendChild(domainInput);
+
+  const roleSelect = document.createElement('select');
+  roleSelect.className = 'form-control form-control-sm';
+  roleSelect.name = 'role';
+  [['admin', "[% c.loc("Administrator") %]"], ['superadmin', "[% c.loc("Super administrator") %]"]].forEach(([value, label]) => {
+    roleSelect.add(new Option(label, value, false, value === domain.role));
+  });
+  row.insertCell().appendChild(roleSelect);
+
+  const autoRegister = document.createElement('input');
+  autoRegister.type = 'checkbox';
+  autoRegister.name = 'auto_register';
+  autoRegister.checked = !!domain.auto_register;
+  row.insertCell().appendChild(autoRegister);
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn btn-sm btn-outline-danger';
+  remove.textContent = "[% c.loc("Remove") %]";
+  remove.onclick = () => row.remove();
+  row.insertCell().appendChild(remove);
+}
+
+function openIdentityProvider(provider) {
+  const form = document.getElementById('identity-provider-form');
+  form.reset();
+  form.elements.id.value = provider ? provider.id : '';
+  ['description', 'code', 'issuer', 'client_id', 'scope'].forEach(field => {
+    form.elements[field].value = provider ? provider[field] : '';
+  });
+  form.elements.enabled.checked = provider ? !!provider.enabled : true;
+  form.elements.require_verified_email.checked = provider ? !!provider.require_verified_email : true;
+  form.elements.client_secret.required = !provider;
+  document.getElementById('identity-provider-client-secret-help').hidden = !provider;
+  updateRedirectUri();
+
+  document.getElementById('identity-provider-domains').innerHTML = '';
+  (provider ? provider.domains : []).forEach(domain => addDomainRow(domain));
+
+  $('#identity-provider-modal').modal('show');
+}
+
+function updateRedirectUri() {
+  const form = document.getElementById('identity-provider-form');
+  document.getElementById('identity-provider-redirect-uri').textContent = redirectUriBase + form.elements.code.value;
+}
+
+async function saveIdentityProvider(event) {
+  event.preventDefault();
+
+  const form = event.target;
+  const id = form.elements.id.value;
+  const data = {
+    description: form.elements.description.value,
+    code: form.elements.code.value,
+    issuer: form.elements.issuer.value,
+    client_id: form.elements.client_id.value,
+    client_secret: form.elements.client_secret.value,
+    scope: form.elements.scope.value,
+    enabled: form.elements.enabled.checked,
+    require_verified_email: form.elements.require_verified_email.checked,
+    domains: Array.from(document.querySelectorAll('#identity-provider-domains tr')).map(row => ({
+      domain: row.querySelector('[name=domain]').value.trim(),
+      role: row.querySelector('[name=role]').value,
+      auto_register: row.querySelector('[name=auto_register]').checked,
+    })),
+  };
+
+  const response = await fetch(id ? `${identityProvidersUrl}/${id}` : identityProvidersUrl, {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const result = await response.json();
+
+  if (response.ok) {
+    $('#identity-provider-modal').modal('hide');
+    DisplayMessage('success', "[% c.loc("Identity provider saved") %]");
+    loadIdentityProviders();
+  } else {
+    DisplayMessage('error', result.error || "[% c.loc("Unable to save identity provider") %]");
+  }
+}
+
+async function deleteIdentityProvider(provider) {
+  if (!confirm("[% c.loc("Delete this identity provider? Users created by it are kept but can no longer log in with it.") %]")) {
+    return;
+  }
+
+  const response = await fetch(`${identityProvidersUrl}/${provider.id}`, { method: 'DELETE' });
+  if (response.ok) {
+    DisplayMessage('success', "[% c.loc("Identity provider deleted") %]");
+    loadIdentityProviders();
+  } else {
+    DisplayMessage('error', "[% c.loc("Unable to delete identity provider") %]");
+  }
+}
+
+$(document).ready(function() {
+  document.getElementById('new-identity-provider').onclick = () => openIdentityProvider();
+  document.getElementById('identity-provider-add-domain').onclick = () => addDomainRow();
+  document.getElementById('identity-provider-code').oninput = updateRedirectUri;
+  document.getElementById('identity-provider-form').onsubmit = saveIdentityProvider;
+  loadIdentityProviders();
+});
+</script>
